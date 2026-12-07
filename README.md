@@ -131,6 +131,8 @@ YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
 ### Airflow DAG Execution (`youtube_monetization_elt`)
 ![Airflow DAG Success](assets/airflow_dag_success.png)
 
-### Snowflake Gold Analytics (`AD_CAMPAIGN_PERFORMANCE`)
-![Snowflake Gold Table Results](assets/snowflake_gold_preview.jpg)
+### Snowflake fraud quarantine results
 
+In this run, the Silver-layer rules flagged 61 of 500 simulated ad events (12.2%). The query groups the quarantined events by the rule each one triggered.
+
+![Snowflake query results showing 19 watch-time overflows, 17 fast clicks, 15 IP flags, and 10 bot user agents](assets/snowflake_fraud_quarantine.png)
