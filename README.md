@@ -1,12 +1,25 @@
 # YouTube Monetization & Ad-Fraud ELT Pipeline
 
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)
+![Snowflake](https://img.shields.io/badge/Snowflake-Data_Cloud-29B5E8?style=flat&logo=snowflake&logoColor=white)
+![Apache Airflow](https://img.shields.io/badge/Apache_Airflow-2.9.0-017CEE?style=flat&logo=apacheairflow&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![YouTube API](https://img.shields.io/badge/YouTube_Data_API-v3-FF0000?style=flat&logo=youtube&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
+
+An end-to-end hybrid-cloud ELT data pipeline that ingests live YouTube trending video metrics and simulated ad-click telemetry, filters out invalid bot traffic, and calculates daily creator payouts inside a Snowflake Medallion Lakehouse.
+
+This repository supports both **lightweight local execution** (`pipeline_runner.py`) and **containerized orchestration** via **Dockerized Apache Airflow** (`docker-compose.yaml`), complete with schema-on-read JSON ingestion, automated fraud quarantine, and business-ready Gold analytics tables.
+
+---
+
 ## 1. What This Project Does (In Plain English)
 
 Every day, video platforms process millions of views and ad clicks. Before paying creators or charging advertisers, the platform has to answer two big questions:
 1. **Which views and clicks are real humans, and which ones are bots?**
 2. **How much money did each creator actually earn?**
 
-This project is an automated data pipeline that solves both problems. It pulls real trending video data from YouTube, pairs it with simulated ad-click logs (including fake bot traffic), and sends everything to **Snowflake** (a cloud data warehouse). Inside Snowflake, the data moves through three clean-up stages until it is ready for business reporting.
+This pipeline pulls real trending video data from YouTube, pairs it with simulated ad-click logs (including fake bot traffic), and sends everything to **Snowflake**. Inside Snowflake, the data moves through three clean-up stages until it is ready for business reporting.
 
 ---
 
@@ -15,7 +28,7 @@ This project is an automated data pipeline that solves both problems. It pulls r
 ```text
 [YouTube Data API v3] + [Simulated Ad-Click Generator]
                          |
-                         v  (1. Extract & Generate in Python)
+                         v  (1. Extract & Generate in Python / Airflow)
                [Local JSON Files]
                          |
                          v  (2. Upload via Snowflake PUT)
@@ -52,7 +65,8 @@ This project is an automated data pipeline that solves both problems. It pulls r
 
 | Tool | Role in the Pipeline |
 | :--- | :--- |
-| **Python 3.11** | Runs the API extraction, synthetic data generation, and pipeline orchestration. |
+| **Python 3.11** | Runs the API extraction, synthetic data generation, and local orchestration. |
+| **Apache Airflow (Docker)** | Optional containerized scheduler for running the ELT workflow on a daily schedule. |
 | **YouTube Data API v3** | Fetches live trending video metadata, view counts, likes, and comments. |
 | **Faker** | Generates realistic ad-impression and clickstream telemetry with injected bot anomalies. |
 | **Snowflake** | Cloud data warehouse handling internal staging (`PUT`), raw `VARIANT` storage, and SQL transformations (`MERGE INTO`, `QUALIFY`). |
@@ -63,6 +77,7 @@ This project is an automated data pipeline that solves both problems. It pulls r
 
 ```text
 YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
+├── dags/                          # Airflow DAGs (for Dockerized scheduling)
 ├── extractors/
 │   ├── youtube_extractor.py       # Pulls trending videos from YouTube API v3
 │   ├── clickstream_generator.py   # Generates ad-click logs + ~12% bot traffic
@@ -71,7 +86,8 @@ YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
 │   ├── 02_bronze.sql              # Loads raw JSON into Bronze VARIANT tables
 │   ├── 03_silver.sql              # Flattens, deduplicates, and quarantines bots
 │   └── 04_gold.sql                # Builds creator payout and fraud rate tables
-├── pipeline_runner.py             # Runs the full ELT pipeline end-to-end
+├── docker-compose.yaml            # Local Apache Airflow + PostgreSQL stack
+├── pipeline_runner.py             # Runs the full ELT pipeline end-to-end locally
 ├── test_conn.py                   # Quick Snowflake connection check
 ├── requirements.txt               # Python dependencies
 └── .env.example                   # Environment variable template
@@ -81,22 +97,23 @@ YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
 
 ## 5. How to Run It
 
-1. **Clone the repository and set up a virtual environment:**
+### Option A: Lightweight Local Run (No Docker)
+1. **Set up your virtual environment:**
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-
-2. **Configure your `.env` file:**
-   Copy `.env.example` to `.env` and fill in your `YOUTUBE_API_KEY` and Snowflake credentials (`SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_WAREHOUSE`, `SNOWFLAKE_DATABASE`, `SNOWFLAKE_SCHEMA`, `SNOWFLAKE_ROLE`).
-
-3. **Verify your Snowflake connection:**
+2. **Configure `.env`:** Copy `.env.example` to `.env` and fill in your `YOUTUBE_API_KEY` and Snowflake credentials.
+3. **Verify Snowflake connection & run the pipeline:**
    ```powershell
    python test_conn.py
-   ```
-
-4. **Run the full pipeline:**
-   ```powershell
    python pipeline_runner.py
    ```
+
+### Option B: Dockerized Apache Airflow
+1. **Start Docker Desktop**, then bring up Airflow:
+   ```powershell
+   docker compose up -d
+   ```
+2. Open **`http://localhost:8080`** (default login: `airflow` / `airflow`) and trigger your DAG from `dags/`.
