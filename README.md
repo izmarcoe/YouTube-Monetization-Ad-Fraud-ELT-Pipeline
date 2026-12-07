@@ -116,4 +116,21 @@ YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
    ```powershell
    docker compose up -d
    ```
-2. Open **`http://localhost:8080`** (default login: `airflow` / `airflow`) and trigger your DAG from `dags/`.
+2. Open **`http://localhost:8080`** (default login: `airflow` / `airflow`) and trigger `youtube_monetization_elt` from `dags/`.
+
+---
+
+## 6. Verified Execution & Results
+
+### Local End-to-End Run (`pipeline_runner.py`)
+![Local Pipeline Runner](assets/pipeline_runner.jpg)
+
+### Dockerized Airflow Stack (`docker compose up -d`)
+![Docker Airflow Containers](assets/docker_airflow_up.png)
+
+### Airflow DAG Execution (`youtube_monetization_elt`)
+![Airflow DAG Success](assets/airflow_dag_success.png)
+
+### Snowflake Gold Analytics (`AD_CAMPAIGN_PERFORMANCE`)
+![Snowflake Gold Table Results](assets/snowflake_gold_preview.jpg)
+
