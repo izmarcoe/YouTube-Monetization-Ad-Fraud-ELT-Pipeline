@@ -130,7 +130,3 @@ YouTube-Monetization-Ad-Fraud-ELT-Pipeline/
 
 ### Airflow DAG Execution (`youtube_monetization_elt`)
 ![Airflow DAG Success](assets/airflow_dag_success.png)
-
-### Snowflake Gold Analytics (`AD_CAMPAIGN_PERFORMANCE`)
-![Snowflake Gold Table Results](assets/snowflake_gold_preview.jpg)
-
